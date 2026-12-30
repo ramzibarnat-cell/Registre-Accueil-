@@ -1,0 +1,91 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Registre des demandes — Accueil</title>
+<style>
+:root{--navy:#1e3450;--paper:#f6f4ef;--ink:#1f2937;--muted:#6b7280;--line:#e4e0d6;--urgent:#b3432f;--ok:#3f7a5c}
+*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:var(--paper);color:var(--ink)}
+.top{background:var(--navy);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.top h1{font-size:18px;margin:0;cursor:default}.top small{color:#c7d2e0}
+button,select,input,textarea{font:inherit}
+.b{background:#25405c;border:1px solid #34506e;color:#fff;padding:6px 10px;border-radius:6px;cursor:pointer;font-size:13px}.b.on{background:#b6822f;color:#2a1c02}
+.wrap{max-width:1150px;margin:0 auto;padding:18px;display:grid;grid-template-columns:330px 1fr;gap:18px}.wrap.one{grid-template-columns:1fr;max-width:760px}
+@media(max-width:860px){.wrap{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px}.card h2{font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--navy);margin:0 0 10px}
+label{display:block;font-size:12px;color:var(--muted);margin:9px 0 3px}
+input,select,textarea{width:100%;padding:8px 9px;border:1px solid var(--line);border-radius:6px;background:#fff}
+.p{background:var(--navy);color:#fff;border:0;border-radius:6px;padding:10px;width:100%;margin-top:12px;cursor:pointer;font-weight:600}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}.tab{padding:6px 12px;border:1px solid var(--line);border-radius:14px;background:#fff;cursor:pointer;font-size:13px;color:var(--muted)}.tab.a{background:var(--navy);color:#fff}
+.t{background:#fff;border:1px solid var(--line);border-radius:10px;padding:13px 15px;margin-bottom:11px}.t.u{background:#fbe9e4;border-color:#e3b6a9}.t.d{opacity:.7}
+.row{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.ti{font-weight:700;color:var(--navy)}.m{font-size:12px;color:var(--muted)}
+.pill{font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;background:#eef2f8;color:var(--navy);height:fit-content}.pill.Vu{background:#fff4e2;color:#b6822f}.pill.Traité{background:#e6f0ea;color:var(--ok)}
+.act{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.act button{border:1px solid var(--line);background:#f8f7f3;border-radius:6px;padding:5px 10px;cursor:pointer;font-size:12.5px}.act .go{background:var(--navy);color:#fff}.act .x{color:var(--urgent)}
+.r{background:#f8f7f3;border-radius:8px;padding:7px 10px;margin-top:6px;font-size:13.5px}.r b{color:var(--navy);font-size:12px}
+.rb{display:flex;gap:6px;margin-top:8px}.rb textarea{min-height:38px}.rb button{background:var(--navy);color:#fff;border:0;border-radius:6px;padding:0 14px;cursor:pointer}
+.sr{display:flex;gap:6px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line);font-size:13px}.sr span{flex:1}.sr button{border:1px solid var(--line);background:#eee;border-radius:6px;cursor:pointer;font-size:12px;padding:2px 8px}
+.warn{background:#fbe9e4;color:#b3432f;padding:10px 20px;font-size:14px;display:none}.err{color:var(--urgent);font-size:13px;margin-top:8px}.ok{color:var(--ok)}
+</style></head><body>
+<div class="top"><div><h1 id="ttl">Registre des demandes — Accueil</h1><small>Journal partagé, accès personnel par code</small></div><div id="who"></div></div>
+<div class="warn" id="warn"></div>
+<div id="app"></div>
+<script>
+const API="https://script.google.com/macros/s/AKfycbxYMAaJKouo4xJzkDIheHv0si4MnMrAxSGhzcGiBgCQo_GOEPPobCZpWCH2pen0MOHq/exec";
+const S={tok:localStorage.getItem('tok')||'',me:null,tickets:[],staff:[],tab:'all',q:'',alerts:false,seen:null,sig:'',edit:null,acc:false};
+const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fd=s=>new Date(s).toLocaleString('fr-FR');
+async function api(a,d){try{const r=await fetch(API,{method:'POST',body:JSON.stringify(Object.assign({a,t:S.tok},d||{}))});const j=await r.json();if(j.err==='auth')logout();if(j.ok===undefined&&!j.err)return{ok:false,msg:"Réponse inattendue : le script Google n'est pas à jour. Redéployez Code.gs (Déployer > Gérer les déploiements > Nouvelle version)."};return j;}catch(e){return{ok:false,msg:'Connexion impossible.'};}}
+function logout(){S.tok='';S.me=null;S.sig='';localStorage.removeItem('tok');show();}
+function beep(){try{const c=new AudioContext(),o=c.createOscillator(),g=c.createGain();o.frequency.value=880;g.gain.value=.08;o.connect(g);g.connect(c.destination);o.start();setTimeout(()=>{o.stop();c.close()},220)}catch(e){}}
+async function show(){$('who').innerHTML='';if(!S.names){const j=await api('names');S.names=j.names||[];}
+  $('app').innerHTML=`<div class="wrap one"><div class="card"><h2>Connexion</h2><label>Vous êtes</label><select id="ln"><option value="">— Choisir —</option>${S.acc?'<option value="__accueil">Accueil</option>':''}${(S.names||[]).map(n=>`<option>${esc(n)}</option>`).join('')}</select><label>Votre code</label><input id="lp" type="password" autocomplete="current-password"><button class="p" id="lg">Valider</button><div class="err" id="le"></div></div></div>`;
+  $('lg').onclick=doLogin;$('lp').onkeydown=e=>{if(e.key==='Enter')doLogin()};}
+async function doLogin(){const n=$('ln').value,p=$('lp').value,c=$('lp2');
+  if(!n||!p){$('le').textContent='Choisissez un profil et saisissez le code.';return;}
+  if(c&&c.value!==p){$('le').textContent='Les deux codes ne correspondent pas.';return;}
+  const j=await api('login',{n,p,claim:c?1:0});
+  if(j.claim){if(!c){$('lp').insertAdjacentHTML('afterend','<label>Confirmez le code</label><input id="lp2" type="password">');$('le').textContent='Premier accès : confirmez le code pour le créer (6 caractères minimum).';$('lp2').focus();}return;}
+  if(!j.ok){$('le').textContent=j.msg||'Erreur.';return;}
+  S.tok=j.tok;localStorage.setItem('tok',S.tok);S.sig='';S.seen=null;load(true);}
+async function load(force){if(!S.tok)return show();const j=await api('list');if(!j.ok)return;
+  S.me=j.me;S.staff=j.staff;S.names=j.staff.map(s=>s.n);
+  const fresh=S.seen?j.tickets.filter(t=>!S.seen.has(t.id)):[];S.seen=new Set(j.tickets.map(t=>t.id));
+  if(fresh.length&&S.alerts&&S.me!=='ACCUEIL')beep();
+  S.tickets=j.tickets;const sig=JSON.stringify(j);
+  const a=document.activeElement,busy=a&&$('feed')&&$('feed').contains(a)&&a.value;
+  if(force||(sig!==S.sig&&!busy)){S.sig=sig;draw();}}
+const A=()=>S.me==='ACCUEIL';
+function ticket(t){
+  if(S.edit===t.id)return`<div class="t"><div class="ti">Modifier la demande</div><label>Nom</label><input id="e-name" value="${esc(t.name)}"><label>Téléphone</label><input id="e-phone" value="${esc(t.phone)}"><label>Motif</label><textarea id="e-motif">${esc(t.motif)}</textarea><label>Destinataire</label><select id="e-dest">${S.names.map(n=>`<option${n===t.dest?' selected':''}>${esc(n)}</option>`).join('')}</select><label>Urgence</label><select id="e-urg"><option${t.urg==='Normal'?' selected':''}>Normal</option><option${t.urg==='Urgent'?' selected':''}>Urgent</option></select><div class="act"><button class="go" data-act="sv" data-id="${t.id}">Enregistrer</button><button data-act="cx">Annuler</button></div></div>`;
+  return`<div class="t ${t.urg==='Urgent'?'u':''} ${t.status==='Traité'?'d':''}"><div class="row"><div><div class="ti">${esc(t.name||'Sans nom')}${t.urg==='Urgent'?' · <span style="color:var(--urgent)">URGENT</span>':''}</div><div class="m">${esc(t.type)} · ${fd(t.at)} · pour ${esc(t.dest)}</div></div><span class="pill ${t.status}">${t.status}</span></div>
+<div style="margin-top:8px;font-size:14px"><b>Motif :</b> ${esc(t.motif||'—')}${t.phone?`<br><b>Contact :</b> ${esc(t.phone)}`:''}</div>
+<div class="act">${t.status==='Nouveau'?`<button data-act="st" data-v="Vu" data-id="${t.id}">Marquer « Vu »</button>`:''}${t.status!=='Traité'?`<button class="go" data-act="st" data-v="Traité" data-id="${t.id}">Marquer « Traité »</button>`:''}${A()?`<button data-act="ed" data-id="${t.id}">✏️ Modifier</button><button class="x" data-act="dl" data-id="${t.id}">🗑️ Supprimer</button>`:''}</div>
+${t.resp.map(r=>`<div class="r"><b>${esc(r.by)} · ${fd(r.at)}</b><br>${esc(r.text)}</div>`).join('')}
+<div class="rb"><textarea id="r-${t.id}" placeholder="Répondre…"></textarea><button data-act="rp" data-id="${t.id}">Envoyer</button></div></div>`;}
+function draw(){
+  $('who').innerHTML=`<span style="margin-right:8px">${A()?'Accueil':esc(S.me)}</span><button class="b${S.alerts?' on':''}" data-act="al">🔔 Alertes</button> <button class="b" data-act="me">Changer mon code</button> <button class="b" data-act="out">Déconnexion</button>`;
+  const tabs=[['all',A()?'Tous':'Mes demandes'],['open','Non traitées'],['urg','Urgentes']];
+  let L=S.tickets.slice().sort((a,b)=>b.at.localeCompare(a.at));
+  if(S.tab==='open')L=L.filter(t=>t.status!=='Traité');if(S.tab==='urg')L=L.filter(t=>t.urg==='Urgent');
+  const q=S.q.toLowerCase();if(q)L=L.filter(t=>[t.name,t.motif,t.dest].join(' ').toLowerCase().includes(q));
+  const side=A()?`<div><div class="card"><h2>Nouvelle demande</h2><label>Type</label><select id="f-type"><option>Appel téléphonique</option><option>Visite à l'accueil</option><option>Message écrit</option><option>Autre</option></select><label>Demandeur</label><input id="f-name"><label>Téléphone</label><input id="f-phone"><label>Objet</label><textarea id="f-motif"></textarea><label>À transmettre à</label><select id="f-dest">${S.names.map(n=>`<option>${esc(n)}</option>`).join('')}</select><label>Urgence</label><select id="f-urg"><option>Normal</option><option>Urgent</option></select><button class="p" data-act="add">Enregistrer et transmettre</button></div>
+<div class="card" style="margin-top:14px"><h2>Personnel et codes</h2>${S.staff.map(s=>`<div class="sr"><span>${esc(s.n)}</span><em class="m ${s.c?'ok':''}">${s.c?'code défini':'pas de code'}</em><button data-act="sp" data-n="${esc(s.n)}">${s.c?'Réinitialiser':'Définir'}</button><button data-act="sd" data-n="${esc(s.n)}">✕</button></div>`).join('')}<div class="rb"><input id="ns" placeholder="Ajouter une personne"><button data-act="sa" style="background:var(--navy);color:#fff;border:0;border-radius:6px;padding:0 12px">+</button></div></div></div>`:'';
+  $('app').innerHTML=`<div class="wrap ${A()?'':'one'}">${side}<div><div class="tabs">${tabs.map(t=>`<div class="tab ${S.tab===t[0]?'a':''}" data-act="tb" data-v="${t[0]}">${t[1]}</div>`).join('')}</div><input id="q" placeholder="Rechercher…" value="${esc(S.q)}" style="margin-bottom:10px"><div id="feed">${L.map(ticket).join('')||'<div class="m" style="text-align:center;padding:30px">Aucune demande.</div>'}</div></div></div>`;
+  $('q').oninput=e=>{S.q=e.target.value;const p=e.target.selectionStart;draw();$('q').focus();$('q').setSelectionRange(p,p)};}
+document.addEventListener('click',async e=>{const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,id=el.dataset.id,v=id?$('r-'+id):null;let j;
+  if(a==='tb'){S.tab=el.dataset.v;return draw();}
+  if(a==='out')return logout();
+  if(a==='al'){S.alerts=!S.alerts;if(S.alerts){beep();if('Notification' in window)Notification.requestPermission();}return draw();}
+  if(a==='me'){const p=prompt('Nouveau code (6 caractères minimum) :');if(p){j=await api('pin',{p});alert(j.ok?'Code modifié.':j.msg);}return;}
+  if(a==='ed'){S.edit=id;return draw();}if(a==='cx'){S.edit=null;return draw();}
+  if(a==='st')j=await api('status',{id,v:el.dataset.v});
+  if(a==='rp'){if(!v.value.trim())return;j=await api('reply',{id,text:v.value});}
+  if(a==='sv'){j=await api('edit',{id,name:$('e-name').value,phone:$('e-phone').value,motif:$('e-motif').value,dest:$('e-dest').value,urg:$('e-urg').value});S.edit=null;}
+  if(a==='dl'){if(!confirm('Supprimer cette demande ?'))return;j=await api('remove',{id});}
+  if(a==='add'){const d={type:$('f-type').value,name:$('f-name').value.trim(),phone:$('f-phone').value.trim(),motif:$('f-motif').value.trim(),dest:$('f-dest').value,urg:$('f-urg').value};if(!d.name&&!d.motif)return alert('Indiquez au moins le nom ou l\'objet.');j=await api('create',d);}
+  if(a==='sa'){const n=$('ns').value.trim();if(!n)return;j=await api('sAdd',{n});}
+  if(a==='sd'){if(!confirm('Retirer '+el.dataset.n+' ?'))return;j=await api('sDel',{n:el.dataset.n});}
+  if(a==='sp'){const p=prompt('Code pour '+el.dataset.n+' (6 caractères minimum) :');if(!p)return;j=await api('sPin',{n:el.dataset.n,p});}
+  if(j&&!j.ok&&j.msg)alert(j.msg);load(true);});
+$('ttl').onclick=(()=>{let c=0,t;return()=>{c++;clearTimeout(t);t=setTimeout(()=>c=0,2000);if(c>=5&&!S.tok){c=0;S.acc=true;show();}}})();
+const warn=m=>{$('warn').textContent=m;$('warn').style.display='block'};
+fetch(API).then(r=>r.json()).then(j=>{if(!j||j.v!==2)warn("Le script Google n'est pas à jour : dans Apps Script, remplacez le code par Code.gs puis Déployer > Gérer les déploiements > Nouvelle version.")}).catch(()=>warn("Le script Google est injoignable : vérifiez le déploiement (accès « Tout le monde »)."));
+if(S.tok)load(true);else show();
+setInterval(()=>{if(S.tok)load(false)},15000);
+</script></body></html>
